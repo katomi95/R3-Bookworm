@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#f6f6ef">
+  <title>R3 Bookworm — CF-R3を日本語のメモとSSHのための端末に</title>
+  <meta name="description" content="Let's note CF-R3で日本語を書き、SSHでつなぐ。Debian 12 i386をベースにした非公式Live ISOです。USBから試せます。">
+  <link rel="icon" href="assets/r3.svg">
+  <link rel="stylesheet" href="style.css">
+  <script src="site.js" defer></script>
+</head>
+<body id="top">
+<header><div class="wrap bar">
+  <a class="brand" href="#top"><img src="assets/r3.svg" alt="" width="40" height="40">R3 Bookworm</a>
+  <nav aria-label="メイン"><a href="#spec">動作環境</a><a href="guide.html">使い方</a><a href="https://github.com/katomi95/R3-Bookworm">GitHub ↗</a></nav>
+</div></header>
+<main>
+<section class="wrap hero" aria-labelledby="title">
+  <div class="intro">
+    <div class="label"><i></i> LIVE ISO　/　v3.1　/　i386</div>
+    <h1 id="title">もう一度、<br>この小さなPCで<br><em>日本語を書く。</em></h1>
+    <p>Let’s note CF-R3を、メモとSSHのための端末に。<br class="wide">Debian 12をベースにした、USBから試せる<br class="wide">軽量な日本語環境です。</p>
+    <div class="actions"><a class="cta" href="https://github.com/katomi95/R3-Bookworm/releases/download/v3.1/R3-Bookworm-v3.1-i386.iso"><svg viewBox="0 0 24 24" width="21" height="21" aria-hidden="true"><path d="M12 2v13m-6-6 6 6 6-6M3 15v6h18v-6" stroke="currentColor" stroke-width="2" fill="none"/></svg>ISOを入手 <small>369 MiB</small></a>
+    <a class="line" href="guide.html">導入ガイド <span>→</span></a></div>
+    <a class="minor" href="#files">SHA-256 と配布ファイル ↓</a>
+  </div>
+  <figure aria-label="公開版の画面">
+    <div class="dots"><div class="computer">
+      <div class="lid"><a id="large" href="assets/live.png" title="画面を原寸で開く"><img id="preview" src="assets/live.png" width="1024" height="768" alt="Live起動後の端末とショートカットの案内"></a><div class="led"></div></div>
+      <div class="bottom"></div>
+    </div></div>
+    <figcaption>
+      <div class="picker" role="group" aria-label="表示する画面">
+        <button aria-pressed="true" data-img="live" data-alt="Live起動後の端末とショートカットの案内">起動画面</button>
+        <button aria-pressed="false" data-img="ime" data-alt="nanoに表示されたMozcの変換候補">日本語入力</button>
+        <button aria-pressed="false" data-img="sshtest" data-alt="SSH先が返した「日本語」の文字列">SSH</button>
+      </div>
+      <small>QEMUでの動作例　·　画像を選ぶと拡大</small>
+    </figcaption>
+  </figure>
+</section>
+<section class="panel" id="spec"><div class="wrap specs">
+  <div><div class="label">01　/　SYSTEM</div><h2>CF-R3に合わせた構成</h2>
+  <p>1コア、1 GiBの仮想マシンで起動を確認。内蔵グラフィックスや無線LAN、スリープの挙動は実機で確かめてください。</p>
+  <a class="line" href="https://github.com/katomi95/R3-Bookworm/blob/v3.1/VALIDATION.md">検証環境と結果 <span>↗</span></a></div>
+  <dl>
+   <div><dt>ベース</dt><dd>Debian 12 i386 <small>非公式</small></dd></div>
+   <div><dt>カーネル</dt><dd>6.1.0-59-686 <small>非PAE</small></dd></div>
+   <div><dt>起動方式</dt><dd>レガシーBIOS / MBR</dd></div>
+   <div><dt>デスクトップ</dt><dd>Xorg · JWM · xterm</dd></div>
+   <div><dt>日本語入力</dt><dd>Fcitx5 ＋ Mozc / uim ＋ Anthy</dd></div>
+   <div><dt>メモリ使用例</dt><dd>Live 223 MiB · SSD 213 MiB <small>QEMU</small></dd></div>
+  </dl>
+</div></section>
+<section class="wrap start">
+  <div class="label">02　/　QUICK START</div><h2>まずはUSBから、ひとこと。</h2>
+  <div class="steps">
+    <article><div class="key">USB</div><h3>Liveで起動する</h3><p>ISOを照合し、RufusのDDモードで書き込みます。USBの中身は消えるので、先に退避してください。起動メニューでは1を選びます。</p><a href="guide.html#s1">起動USBの作り方 →</a></article>
+    <article><div class="key">Alt + N</div><h3>メモを書く</h3><p>今日の日付のファイルがnanoで開きます。Ctrl＋Spaceで日本語に切り替え、空白キーで変換してEnterで確定できます。</p><a href="guide.html#s2">入力・保存・コピーの操作 →</a></article>
+    <article><div class="key">Alt + S</div><h3>SSHでつなぐ</h3><p>有線LANはDHCPで自動設定。Wi-Fi用のIntel 2200・2915のファームウェアは別途取得します。手元の端末で変換した日本語を送れます。</p><a href="guide.html#s3">ネットワークとSSHの設定 →</a></article>
+  </div>
+  <aside><strong>保存先にご注意ください</strong><p>Liveのメモや設定は電源を切ると消えます。SSDへの導入は手動で、対象ディスク全体を使います。必要なデータは必ず別の媒体に退避してください。 <a href="guide.html#s4">SSD導入の手順 →</a></p></aside>
+</section>
+<section class="files" id="files"><div class="wrap">
+  <div class="label">03　/　DOWNLOADS</div><h2>R3 Bookworm <span>v3.1</span></h2>
+  <div class="download">
+   <div><a href="https://github.com/katomi95/R3-Bookworm/releases/download/v3.1/R3-Bookworm-v3.1-i386.iso">R3-Bookworm-v3.1-i386.iso ↓</a>
+    <p>369 MiB　/　2026.12.26　/　32bit x86</p>
+    <div class="hash"><div><a href="https://github.com/katomi95/R3-Bookworm/releases/download/v3.1/R3-Bookworm-v3.1-i386.iso.sha256">SHA-256 ↓</a> <button id="copy" aria-live="polite">コピー</button></div>
+    <code id="digest">f845a32aaa53efe1544ed1cc435767d0230ec3618d834dbc213d35b249378be4</code></div></div>
+   <div class="links"><a href="https://github.com/katomi95/R3-Bookworm/releases/download/v3.1/R3-Guide-v3.1.html">オフラインガイド（HTML）<span>↓</span></a><a href="https://github.com/katomi95/R3-Bookworm/releases/tag/v3.1">リリースと対応ソース全3冊 <span>↗</span></a><a href="https://github.com/katomi95/R3-Bookworm/blob/v3.1/BUILD.md">ビルド手順 <span>↗</span></a><a href="https://github.com/katomi95/R3-Bookworm/blob/v3.1/LICENSING.md">ライセンスと再配布条件 <span>↗</span></a></div>
+  </div>
+</div></section>
+</main>
+<footer class="wrap"><span>© 2026 katomi95　·　独自部分はMITライセンス<br>DebianおよびPCメーカーの公式配布物ではありません。</span><a href="#top">先頭へ ↑</a></footer>
+</body>
+</html>

@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>R3 Bookworm v3.1　使い方</title>
+<style>
+*{box-sizing:border-box}html{scroll-padding-top:20px}
+body{margin:0;background:#f8f8f2;color:#132a33;font:16px/1.95 'Yu Gothic Medium','Meiryo',sans-serif}
+a{color:#00645a;text-underline-offset:4px}main,header div{max-width:890px;padding:0 5%;margin:auto;box-sizing:content-box}
+header{background:#0d2430;padding:22px 0}header div{display:flex;justify-content:space-between}
+header a{color:#86edce;font:bold 16px Consolas,monospace;letter-spacing:.05em}
+main{padding-bottom:80px;overflow-wrap:anywhere}nav{display:flex;gap:15px;flex-wrap:wrap;background:#e6efe9;border-left:4px solid #05735c;padding:12px 22px;margin-top:35px;font-size:14px;font-weight:700}
+h1,h2,h3{line-height:1.5;letter-spacing:-.025em;text-wrap:balance}h1{font-size:clamp(25px,4vw,40px);margin:1em 0 .4em}h2{margin:2.3em 0 1em;border-top:1px solid #bdccc7;padding-top:1em;font-size:clamp(22px,3vw,30px)}h3{margin:2em 0 .7em}
+li{margin-bottom:10px}ol{padding-left:1.6em}li::marker,strong{color:#874014;font-weight:bold}img{display:block;width:100%;max-width:700px;border-radius:7px;margin:2em auto;box-shadow:0 8px 20px #112c3217}
+.table,pre{overflow:auto}table{border-collapse:collapse;font-size:15px;width:100%}td,th{padding:12px;text-align:left;border:1px solid #cdd9d3}td:first-child{min-width:7em}th{background:#e6efe9}
+code{font-family:Consolas,monospace;background:#e2efe9;padding:.1em .22em}pre{background:#0c1620;color:#89e9cc;padding:20px;border-radius:7px;white-space:pre-wrap;font-size:.91em}pre code{background:none;padding:0;word-break:break-all}
+@media print{nav,header{display:none}body{background:white}img{max-width:480px}pre{color:black}h2,h3{break-after:avoid}tr,img{break-inside:avoid}}
+</style></head>
+<body><header><div><a href="index.html">← R3 Bookworm</a><a href="https://github.com/katomi95/R3-Bookworm/releases/tag/v3.1">GitHub ↗</a></div></header>
+<main><nav aria-label="目次"><a href="#s1">起動USB</a><a href="#s2">日本語</a><a href="#s3">ネットワーク</a><a href="#s4">SSD導入</a><a href="#s5">更新</a></nav><h1>R3 Bookworm v3.1　使い方</h1>
+<p>CF-R3で日本語のメモを書き、SSHで別のマシンを使うための非公式Linuxです。まずは <strong>Live</strong> でキーボード、画面、ネットワークを試してください。SSDへの書き込みは手動インストーラで最終確認をしたときに始まります。</p>
+<h2 id="s1">1　起動USBを作る</h2>
+<p><a href="https://github.com/katomi95/R3-Bookworm/releases/tag/v3.1">GitHub Releases</a> から <code>R3-Bookworm-v3.1-i386.iso</code>（369 MiB）を取得します。WindowsではダウンロードしたフォルダーでPowerShellを開き、下の結果が <code>True</code> になることを確認します。</p>
+<pre><code class="language-powershell">(Get-FileHash -Algorithm SHA256 -LiteralPath .\R3-Bookworm-v3.1-i386.iso).Hash -eq 'f845a32aaa53efe1544ed1cc435767d0230ec3618d834dbc213d35b249378be4'
+</code></pre>
+<ol>
+<li><a href="https://rufus.ie/ja/">Rufus</a> で書き込み先のUSBメモリの型番と容量を確認します。<strong>選んだUSBメモリの内容はすべて消えます。</strong></li>
+<li>ISOを選択し、選べる場合はMBRとBIOSに設定します。書き込み方式を聞かれたら <strong>DDイメージモード</strong> を選びます。書き込み後のWindowsのフォーマット要求はキャンセルします。</li>
+<li>CF-R3をシャットダウンし、AC電源とUSBを接続して起動します。PanasonicロゴでEsc、必要に応じてF2で起動順とレガシーUSBの項目を確認します。BIOSやUSB機器によっては起動できません。対応する外付け光学ドライブがあれば、CD-RにISOイメージとして書き込む方法もあります。</li>
+<li>起動メニューは <strong>1</strong> が標準です。画面が乱れるときは2（無加速）、3（VESA）の順に試します。4はAnthy、5は診断端末です。</li>
+</ol>
+<p><img src="assets/boot.png" alt="BIOS用の起動メニュー" /></p>
+<h2 id="s2">2　日本語で書く</h2>
+<p>端末の上部に <code>LIVE</code> が表示されます。<strong>Liveで作ったメモ、鍵、ネットワーク設定、後から導入したファームウェアは再起動で失われ、SSDへの導入時にも引き継がれません。</strong></p>
+<p><img src="assets/live.png" alt="Liveの日本語端末" /></p>
+<div class="table"><table>
+<thead>
+<tr>
+<th>目的</th>
+<th>操作</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>今日のメモ</td>
+<td>Alt＋N。nanoで <code>~/Notes/日付.txt</code> を開きます。</td>
+</tr>
+<tr>
+<td>日本語入力</td>
+<td>Ctrl＋Space または半角・全角。<code>nihongo</code> → 空白で変換 → 再度空白で候補 → Enterで確定します。AnthyはShift＋Spaceです。</td>
+</tr>
+<tr>
+<td>保存と終了</td>
+<td>Ctrl＋O、Enterで保存。Ctrl＋Xで終了。保存前の版は <code>~/.local/share/r3/backups</code> に残ります。</td>
+</tr>
+<tr>
+<td>端末を増やす</td>
+<td>Alt＋Enter。Alt＋Tabで切り替えます。</td>
+</tr>
+<tr>
+<td>コピーと貼り付け</td>
+<td>xtermで文字列をマウス選択し、Ctrl＋Shift＋C。元の端末を開いたまま別の端末でCtrl＋Shift＋V。接続先がエディタなら入力モードを確認します。</td>
+</tr>
+<tr>
+<td>情報とヘルプ</td>
+<td><code>r3-info</code>、<code>r3-help</code>。メニューはAlt＋F1です。</td>
+</tr>
+<tr>
+<td>電源を切る</td>
+<td>保存後にR3メニューの「電源を切る」または <code>r3-power poweroff</code>。確認に <code>y</code> とEnterを入力します。導入中は電源を切らないでください。</td>
+</tr>
+</tbody>
+</table></div>
+<p><img src="assets/ime.png" alt="nano上のMozc変換候補" /></p>
+<h2 id="s3">3　ネットワークとSSH</h2>
+<p>有線LANはDHCPで自動取得します。<code>r3-net</code> でIP・経路・DNSを確認し、変更は本体で <code>sudo r3-net</code> を実行します。1で有線DHCP、2で有線IPv4固定、3でWi-Fi登録、4で登録削除、5で対応カードのファームウェアを別途取得します。起動メニューの番号とは別です。</p>
+<p><img src="assets/network.png" alt="ネットワーク設定" /></p>
+<h3>Intel PRO/Wireless 2200・2915</h3>
+<p>公開ISOには <code>firmware-ipw2x00</code> を含めていません。以下は <code>ipw2200</code> 対応カード向けです。ほかのカードは必要なドライバとファームウェアを個別に確認してください。</p>
+<ol>
+<li><strong>有線LANが使えるとき</strong> はLANケーブルを接続します。<strong>オフラインのとき</strong> は別のPCで <a href="https://packages.debian.org/bookworm/all/firmware-ipw2x00/download">Debian公式パッケージ</a> を取得し、<code>/home/r3/firmware-ipw2x00_20230210-5_all.deb</code> に置きます。SSD導入後なら別のUSBメモリを使えます。Liveの管理者権限は限定されるため、有線LANが簡単です。</li>
+<li><code>sudo r3-net</code> で <strong>5</strong> を選びます。検出後、取得・照合の確認に半角 <code>y</code> を入力します。既定のファイルがあればそちらを優先し、公式SHA-256と違う場合は中止します。ファイル名や検査値の変更で回避しないでください。</li>
+<li>使用条件の表示に進み、内容を確認して同意する場合に限り「はい」を選びます。導入後はドライバが読み直されます。SSDの場合、必要なら再起動します。</li>
+<li>もう一度 <code>sudo r3-net</code> で <strong>3</strong> を選びます。ipw2200の場合のみWEXTが自動選択されます。SSIDとパスフレーズ（半角ASCII 8〜63文字）を入力し、<code>y</code> で適用します。WPA2パーソナル、AES/CCMPに対応します。設定は機器ごとに1件です。</li>
+<li>20秒ほど待ち <code>r3-net</code> でIPv4アドレスと経路を確認します。Liveで導入後にSSDへインストールした場合は、SSDでもう一度設定します。</li>
+</ol>
+<p>SSD導入後のオフライン転送例です。FAT32の別のUSBメモリの直下にdebを置きます。<code>lsblk</code> の表示で型番・容量・パーティションを照合し、<code>/dev/sdX1</code> を実際の<strong>転送用USBのパーティション</strong>に置き換えます。各行が成功したことを確認してから進みます。</p>
+<pre><code class="language-sh">lsblk -o NAME,SIZE,MODEL,TRAN,FSTYPE,MOUNTPOINTS
+sudo mkdir -p /mnt/r3fw
+sudo mount -o ro,nosuid,nodev,noexec /dev/sdX1 /mnt/r3fw
+cp /mnt/r3fw/firmware-ipw2x00_20230210-5_all.deb /home/r3/
+sudo umount /mnt/r3fw
+sudo r3-net
+</code></pre>
+<p>接続できない場合はSSD上で次を確認します。<code>wlp2s4</code> は実際の機器名に置き換えます。<code>wpa_state=COMPLETED</code> は認証成功です。IPv4、経路、名前解決も別途確認してください。ログを共有する場合はSSID・MACアドレス・ユーザー名等を伏せます。</p>
+<pre><code class="language-sh">sudo /usr/sbin/rfkill list
+sudo wpa_cli -i wlp2s4 status
+sudo journalctl -b -u wpa_supplicant@wlp2s4 -n 15 --no-pager
+r3-net
+resolvectl query deb.debian.org
+</code></pre>
+<h3>SSHにつなぐ</h3>
+<p>Alt＋Sで <code>user@host</code> とポート番号（既定は22）を入力します。端末で <code>ssh user@host</code> も使えます。初回は相手のホスト鍵の指紋を管理者と照合してください。接続先の文字コードはUTF-8を使います。日本語の変換は手元で行います。</p>
+<p>SSDでは <code>~/.ssh/config</code> に接続先を保存し、<code>ssh desk</code> やAlt＋Sで <code>desk</code> と入力できます。下の例は実際のホストとユーザー名に置き換えます。パスワードは記載しません。標準以外のポートを使うときは、端末から <code>ssh desk</code> で設定を利用できます。</p>
+<pre><code class="language-text">Host desk
+    HostName desktop.example.org
+    User yourname
+</code></pre>
+<h2 id="s4">4　SSDに導入する場合だけ</h2>
+<p><strong>ディスク全体を使います。既存のOS・ファイル・鍵・復旧領域は保持できません。</strong> バックアップを確認し、バックアップ先や不要な外部ディスクを外します。AC電源と起動USBは接続したままにします。内蔵固定ATA、512バイト論理セクタ、4 GiB以上2 TiB未満が対象です。</p>
+<ol>
+<li>Live端末で <code>sudo r3-install</code> を実行します。まず3で一覧だけを確認します。USBは選択できません。</li>
+<li>再実行して空の内蔵ディスクなら1、既存OSを消してよい場合のみ2を選びます。表示された型番と容量を確認し、対象ディスク全体の名前を入力します。</li>
+<li>2の場合は表示された <code>ERASE</code> を含む確認文字列を入力します。媒体の検査が終わったらSSDの <code>r3</code> 用パスワードを2回入力します。半角ASCII 10〜127文字で、空白とコロンは使えません。</li>
+<li>最終確認で対象を再確認します。実行するときだけ画面指定の <code>INSTALL</code> を含む文字列を入力します。<strong>空欄で中止できます。確定後は取り消せません。</strong> この初期化は再インストール用で、データの安全消去を保証しません。</li>
+<li>「導入完了」の後で電源を切り、起動USBを外します。<code>r3</code> と設定したパスワードでログインし、端末上部の <code>SSD</code> 表示を確認します。</li>
+</ol>
+<p><img src="assets/disks.png" alt="仮想ディスクの一覧。機器名は環境で異なります" /></p>
+<h2 id="s5">5　使い続けるために</h2>
+<p>SSDで <code>sudo apt update</code>、<code>sudo apt upgrade</code>、<code>check-support-status</code> を実行し、更新とサポート対象を定期的に確認します。APTの既定はmainです。任意の無線ファームウェアも更新対象にする場合は、条件を確認して <code>/etc/apt/sources.list</code> の2行で <code>main</code> の後に空白と <code>non-free-firmware</code> を追加します。</p>
+<p>ふたを閉じても自動スリープしない設定です。スリープと復帰は機種と周辺機器に依存します。移動時は保存して電源を切ってください。Debian 12 i386のLTSは<a href="https://www.debian.org/releases/bookworm/">2028年6月30日までの予定</a>で、パッケージごとに対象範囲が異なります。</p>
+<p>対応ソースと使用条件は <a href="https://github.com/katomi95/R3-Bookworm/blob/v3.1/LICENSING.md">配布記録</a> を参照してください。</p>
+<a href="#">先頭に戻る ↑</a></main></body></html>
