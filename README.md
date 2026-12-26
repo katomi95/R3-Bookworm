@@ -4,6 +4,8 @@
 
 [紹介サイト](https://katomi95.github.io/R3-Bookworm/) · [使い方](GUIDE.md) · [v3.1 リリース](https://github.com/katomi95/R3-Bookworm/releases/tag/v3.1) · [動作確認](VALIDATION.md) · [ビルド](BUILD.md) · [ライセンス](LICENSING.md)
 
+**開発記（note）**　[ベッドから一歩も動きたくなかったので、Linuxディストリビューションを作った](https://note.com/katomi95/n/n3f15d04bded8)
+
 [![R3 Bookwormの日本語端末。仮想マシンでの起動画面](docs/assets/live.png)](https://katomi95.github.io/R3-Bookworm/)
 
 ## 最初の起動

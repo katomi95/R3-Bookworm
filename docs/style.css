@@ -31,6 +31,7 @@ p{margin:.5em 0 1em;color:#40565b}
 .cta small{color:#c3f6e4;font:14px var(--mono)}
 .line,.steps article a,aside a{font-weight:bold;color:var(--green)}
 .line span{margin-left:6px}
+.intro-links{display:flex;flex-wrap:wrap;gap:8px 24px}
 .minor,figcaption small{color:#51686b;font-size:13px}
 figure{margin:0;text-align:center}
 .dots{position:relative;isolation:isolate;padding:4% 0}
