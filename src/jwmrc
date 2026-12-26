@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<JWM>
+  <RootMenu onroot="13" height="30">
+    <Program label="端末を開く    Alt+Enter">r3-term shell</Program>
+    <Program label="今日のメモ    Alt+N">r3-term note</Program>
+    <Program label="SSH 接続      Alt+S">r3-term ssh</Program>
+    <Separator/>
+    <Program label="機器とネットワーク">r3-term info</Program>
+    <Program label="使い方">r3-term help</Program>
+    <Separator/>
+    <Program label="再起動">r3-power reboot</Program>
+    <Program label="電源を切る">r3-power poweroff</Program>
+  </RootMenu>
+  <Desktops width="1" height="1"><Background type="solid">#101d2a</Background></Desktops>
+  <Tray x="0" y="-1" height="34" autohide="off">
+    <TrayButton label="  R3  ">root:1</TrayButton>
+    <TrayButton label="  端末  ">exec:r3-term shell</TrayButton>
+    <TrayButton label="  メモ  ">exec:r3-term note</TrayButton>
+    <TrayButton label="  SSH  ">exec:r3-term ssh</TrayButton>
+    <Spacer width="18"/>
+    <TaskList maxwidth="260"/>
+    <Dock/>
+    <Clock format="  %m/%d   %H:%M  "></Clock>
+  </Tray>
+  <Group><Class>XTerm</Class><Option>maximized</Option><Option>iignore</Option></Group>
+  <WindowStyle decorations="flat">
+    <Font>IPAGothic-11</Font><Width>2</Width><Height>25</Height><Corner>0</Corner>
+    <Foreground>#b6c7d1</Foreground><Background>#223547</Background>
+    <Active><Foreground>#effafa</Foreground><Background>#205058</Background></Active>
+  </WindowStyle>
+  <TrayStyle decorations="flat">
+    <Font>IPAGothic-12</Font><Background>#182b3a</Background><Foreground>#f0fcfa</Foreground>
+  </TrayStyle>
+  <TaskListStyle list="all" group="false">
+    <Font>IPAGothic-11</Font><Foreground>#c9dce6</Foreground><Background>#182b3a</Background>
+    <Active><Foreground>#0c2626</Foreground><Background>#7ae2c2</Background></Active>
+  </TaskListStyle>
+  <MenuStyle decorations="flat">
+    <Font>IPAGothic-12</Font><Foreground>#effafa</Foreground><Background>#162937</Background>
+    <Active><Foreground>#102c30</Foreground><Background>#7ae2c2</Background></Active>
+  </MenuStyle>
+  <FocusModel>click</FocusModel>
+  <MoveMode>outline</MoveMode>
+  <ResizeMode>outline</ResizeMode>
+  <Key mask="A" key="Return">exec:r3-term shell</Key>
+  <Key mask="A" key="n">exec:r3-term note</Key>
+  <Key mask="A" key="s">exec:r3-term ssh</Key>
+  <Key mask="A" key="F1">root:1</Key>
+  <Key mask="A" key="F4">close</Key>
+  <Key mask="A" key="Tab">nextstacked</Key>
+  <Key mask="A" key="F10">maximize</Key>
+</JWM>

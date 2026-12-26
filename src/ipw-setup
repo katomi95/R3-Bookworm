@@ -1,0 +1,77 @@
+#!/bin/bash
+# Explicit opt-in. No firmware bundled or pre-accepted.
+set -euo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=ja_JP.UTF-8
+umask 022
+die() { echo "停止  $*" >&2; exit 1; }
+[[ $EUID == 0 && $# == 0 && -t 0 && -t 1 && -f /etc/r3-network-enabled ]] || exit 1
+cd /
+file=firmware-ipw2x00_20230210-5_all.deb
+sum=e0e208dedda09dce9b2229f97764a731ff6cfc6dfb16885d23f0ba6cfdc0eb64
+card=
+for f in /sys/bus/pci/devices/*/modalias; do
+  [[ -r $f ]] || continue
+  alias_id=$(<"$f")
+  [[ $alias_id == pci:v00008086d* ]] || continue
+  if modprobe -R "$alias_id" 2>/dev/null | grep -Fxq ipw2200; then
+    card=${f%/*}
+    break
+  fi
+done
+[[ -n $card ]] || die 'ipw2200 対応カードを確認できません。変更していません。'
+if [[ -s /lib/firmware/ipw2200-bss.fw ]]; then
+  echo 'ファームウェアは導入済みです。sudo r3-net の 3 で接続できます。'
+  exit 0
+fi
+localfile=/home/r3/$file
+url=https://deb.debian.org/debian/pool/non-free-firmware/f/firmware-nonfree/$file
+echo 'この ISO には無線 LAN ファームウェアを含めていません。'
+if [[ -f $localfile && ! -L $localfile ]]; then
+  echo "次のファイルを照合します。 $localfile"
+  source=local
+else
+  echo "有線 LAN で Debian から取得します。 $url"
+  echo "オフラインでは公式ファイルを $localfile に置いてやり直してください。"
+  source=debian
+fi
+IFS= read -r -p '取得と照合を行うには半角 y + Enter、空欄で中止 > ' answer
+[[ $answer == y ]] || exit 0
+tmp=$(mktemp -d /run/r3-fw.XXXXXXXX)
+trap 'rm -f -- "$tmp/$file" "$tmp/$file.FAILED"; rmdir "$tmp" 2>/dev/null || :' EXIT
+cd "$tmp"
+if [[ $source == local ]]; then
+  # Read only with the local user's privileges. Validate a bounded, root-owned copy.
+  (cd / && timeout 10 runuser -u r3 -- head -c 279761 -- "$localfile") >"$file" || die 'ファイルを読めません。'
+else
+  chmod 711 "$tmp"
+  /usr/lib/apt/apt-helper -o Acquire::Retries=1 -o Acquire::https::Timeout=20 download-file "$url" "$tmp/$file" "SHA256:$sum" || die '取得失敗。有線 LAN・日時を確認するか、公式ファイルを別途用意してください。'
+fi
+printf '%s  %s\n' "$sum" "$file" | sha256sum -c - || die 'ファイルが一致しません。導入を中止しました。'
+echo 'Intel PRO/Wireless 2200・2915 用の Debian パッケージを使用します。'
+echo '次の画面で使用条件を確認し、同意する場合のみ「はい」を選択してください。'
+echo '導入後に無線ドライバを読み直します。Live での導入は再起動で消えます。'
+IFS= read -r -p '使用条件へ進むには半角 y + Enter、空欄で中止 > ' answer
+[[ $answer == y ]] || exit 0
+env -i HOME=/root TERM=xterm PATH="$PATH" LANG=ja_JP.UTF-8 DEBIAN_FRONTEND=dialog \
+  /usr/bin/dpkg -i "./$file" || die '導入は完了していません。使用条件の選択や上のメッセージを確認してください。'
+[[ -s /lib/firmware/ipw2200-bss.fw ]] || die 'ファームウェアを確認できません。'
+echo 'ファームウェアを導入しました。'
+for dev in /sys/class/net/*; do
+  [[ $(readlink -f "$dev/device/driver" || :) == */ipw2200 ]] || continue
+  if [[ $(cat "$dev/carrier" 2>/dev/null || :) == 1 ]]; then
+    echo '通信中の無線機器があるため、ドライバは読み直しません。'
+    exit 0
+  fi
+done
+if [[ -d /sys/module/ipw2200 ]]; then
+  modprobe -r ipw2200 || die 'ドライバを解放できません。SSD 起動時は再起動してください。'
+fi
+modprobe ipw2200 || die 'ipw2200 を読み込めません。'
+udevadm settle --timeout=15 || :
+for nic in "$card"/net/*; do
+  if [[ -e $nic ]]; then
+    echo "無線機器 ${nic##*/} を検出しました。sudo r3-net の 3 で接続してください。"
+    exit 0
+  fi
+done
+die '機器の初期化を確認できません。SSD 起動時は再起動し、r3-net で確認してください。'

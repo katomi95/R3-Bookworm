@@ -1,0 +1,3 @@
+* text=auto eol=lf
+*.png binary
+distribution/*.tsv text eol=lf

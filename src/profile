@@ -1,0 +1,10 @@
+# Login shell. Keep a usable console on X failure.
+if [ -f ~/.bashrc ]; then . ~/.bashrc; fi
+if [ "$(tty)" = /dev/tty1 ] && [ -z "$DISPLAY" ]; then
+    if grep -qw r3.text=1 /proc/cmdline; then
+        printf '\nR3 diagnostic console. Try startx or r3-info. Live user: r3\n'
+    else
+        startx -- -nolisten tcp vt1 >"$HOME/.r3-x.log" 2>&1
+        printf '\nX session ended. See ~/.r3-x.log or run startx.\n'
+    fi
+fi

@@ -1,0 +1,15 @@
+#!/bin/bash
+case "$1" in poweroff) msg="電源を切りますか" ;; reboot) msg="再起動しますか" ;; *) exit 2 ;; esac
+if [ "$2" != confirm ]; then
+    exec xterm -u8 -title "R3   /   終了の確認" -geometry 62x7+80+180 -fa 'DejaVu Sans Mono' -fd IPAGothic -fs 13 -e r3-power "$1" confirm
+fi
+if pgrep -x r3-install >/dev/null; then
+    echo 'インストール中は電源を切れません。'
+    sleep 3
+    exit 1
+fi
+printf '\n  %s？\n  未保存の変更と Live で作ったファイルは失われます。\n\n' "$msg"
+read -r -p '  y + Enter で実行、Enter のみで中止  ' answer
+if [[ "$answer" == y || "$answer" == Y ]]; then
+    sudo -n /usr/bin/systemctl "$1"
+fi

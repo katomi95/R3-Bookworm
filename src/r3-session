@@ -1,0 +1,27 @@
+#!/bin/sh
+export LANG=ja_JP.UTF-8 LC_ALL=ja_JP.UTF-8
+if xrandr --current | grep -q '^[[:space:]]*1024x768[[:space:]]'; then
+    xrandr -s 1024x768 || :
+fi
+setxkbmap -model jp106 -layout jp
+xsetroot -solid '#101d2a'
+xset s 600
+xrdb -merge "$HOME/.Xresources"
+if grep -qw r3.ime=anthy /proc/cmdline || [ -e "$HOME/.r3-anthy" ]; then
+    export XMODIFIERS=@im=uim R3_IME=Anthy
+    uim-xim --engine=anthy-utf8 >"$HOME/.r3-ime.log" 2>&1 &
+else
+    export XMODIFIERS=@im=fcitx R3_IME=Mozc
+    fcitx5 --disable=wayland,waylandim -D >"$HOME/.r3-ime.log" 2>&1 &
+fi
+ime=$!
+jwm >"$HOME/.r3-jwm.log" 2>&1 &
+wm=$!
+for i in $(seq 1 60); do
+    xprop -root XIM_SERVERS 2>/dev/null | grep -q "$XMODIFIERS" && break
+    sleep .2
+done
+r3-term home &
+wait "$wm"
+kill "$ime" 2>/dev/null || :
+exit 0

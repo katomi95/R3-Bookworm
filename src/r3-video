@@ -1,0 +1,22 @@
+#!/bin/sh
+set -eu
+mkdir -p /etc/X11/xorg.conf.d
+file=/etc/X11/xorg.conf.d/15-r3-display.conf
+rm -f "$file"
+if grep -qw r3.video=fb /proc/cmdline; then
+  cat >"$file" <<'EOF'
+Section "Device"
+    Identifier "LegacyVESA"
+    Driver "fbdev"
+    Option "fbdev" "/dev/fb0"
+EndSection
+EOF
+elif grep -qw r3.video=safe /proc/cmdline; then
+  cat >"$file" <<'EOF'
+Section "Device"
+    Identifier "NoAccel"
+    Driver "modesetting"
+    Option "AccelMethod" "none"
+EndSection
+EOF
+fi

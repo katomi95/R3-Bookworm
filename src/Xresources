@@ -1,0 +1,28 @@
+XTerm*background: #0c1620
+XTerm*foreground: #e4ebed
+XTerm*cursorColor: #74e4c6
+XTerm*color0: #0c1620
+XTerm*color1: #ff8682
+XTerm*color2: #74e4c6
+XTerm*color3: #ffca80
+XTerm*color4: #82baff
+XTerm*color5: #ccaaff
+XTerm*color6: #7fcbdd
+XTerm*color7: #cedee4
+XTerm*color8: #92aebc
+XTerm*boldColors: false
+XTerm*faceName: DejaVu Sans Mono
+XTerm*faceNameDoublesize: IPAGothic
+XTerm*faceSize: 13
+XTerm*internalBorder: 14
+XTerm*utf8: 2
+XTerm*openIm: true
+XTerm*saveLines: 1500
+XTerm*scrollBar: false
+XTerm*scrollTtyOutput: false
+XTerm*allowTitleOps: false
+XTerm*allowWindowOps: false
+XTerm*eightBitInput: false
+XTerm*termName: xterm-256color
+XTerm*selectToClipboard: true
+XTerm*translations: #override \n Ctrl Shift <Key>V: insert-selection(CLIPBOARD) \n Ctrl Shift <Key>C: copy-selection(CLIPBOARD)

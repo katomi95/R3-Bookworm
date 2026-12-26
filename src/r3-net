@@ -1,0 +1,170 @@
+#!/bin/bash
+# Local setup for the R3 image. Network files owned by this helper start with 10-r3-.
+set -euo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=ja_JP.UTF-8
+umask 077
+cd /
+die() { echo "停止  $*" >&2; exit 1; }
+[[ $# == 0 && -e /etc/r3-network-enabled ]] || die "R3 v3.1 専用です。"
+echo
+echo '  R3 v3.1  /  ネットワーク'
+echo
+ip -br addr
+ip -4 route
+resolvectl dns || :
+echo
+if (( EUID != 0 )); then
+  echo '設定の変更は sudo r3-net を実行してください。'
+  exit 0
+fi
+[[ -t 0 && -t 1 ]] || die "本体の端末で実行してください。"
+exec 9>/run/r3-net.lock
+flock -n 9 || die "設定中です。"
+if [[ -f /etc/r3-live ]]; then
+  echo 'Live の設定は電源を切ると消えます。SSD には引き継ぎません。'
+else
+  echo '設定は SSD に保存されます。接続中の SSH が切れる場合があります。'
+fi
+printf '\n  1   有線 LAN  /  自動取得（DHCP）に戻す・再接続\n'
+printf '  2   有線 LAN  /  IPv4 アドレスを固定する\n'
+printf '  3   Wi-Fi     /  WPA2 パーソナルに接続（DHCP）\n'
+printf '  4   Wi-Fi     /  接続を切り、登録した設定を削除\n'
+printf '  5   初回設定  /  Intel 2200・2915 用ファームウェア（別途取得）\n'
+printf '  0   終了\n\n'
+IFS= read -r -p '選択 > ' mode
+case "$mode" in
+  1|2) pattern='^(en|eth)[a-zA-Z0-9_]+$' ;;
+  3|4) pattern='^wl[a-zA-Z0-9_]+$' ;;
+  5) exec /usr/local/lib/r3/ipw-setup ;;
+  0|'') exit 0 ;;
+  *) die "番号を確認してください。" ;;
+esac
+list=()
+for path in /sys/class/net/*; do
+  nic=${path##*/}
+  [[ "$nic" =~ $pattern && -e "$path/device" && $(cat "$path/type") == 1 ]] || continue
+  list+=("$nic")
+done
+if (( ${#list[@]} == 0 )); then
+  lspci -nnk | grep -A3 -Ei 'ethernet|network controller' || :
+  rfkill list || :
+  if [[ $mode == 3 ]]; then echo 'Intel 2200・2915 の初回は sudo r3-net の 5 をお試しください。'; fi
+  die "対象がありません。BIOS、機器、ドライバ、ファームウェアを確認してください。"
+fi
+printf '  候補  %s\n' "${list[@]}"
+if (( ${#list[@]} == 1 )); then
+  dev=${list[0]}
+else
+  IFS= read -r -p '接続する機器名 > ' dev
+  [[ "$dev" =~ $pattern && " ${list[*]} " == *" $dev "* ]] || die "一覧から選択してください。"
+fi
+net=/etc/systemd/network/10-r3-$dev.network
+wifi=/etc/wpa_supplicant/wpa_supplicant-$dev.conf
+unit=wpa_supplicant@$dev.service
+marker='# R3 v3 managed'
+owned() {
+  [[ ! -L "$1" ]] && { [[ ! -e "$1" ]] || grep -Fxq "$marker" "$1"; } || die "手動設定があるため変更できません。 $1"
+}
+ipv4() {
+  local item
+  [[ "$1" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] || return 1
+  for item in ${1//./ }; do
+    [[ $item = 0 || $item != 0* ]] && (( 10#$item <= 255 )) || return 1
+  done
+}
+owned "$net"
+if [[ "$mode" == 3 || "$mode" == 4 ]]; then
+  owned "$wifi"
+  preset=/usr/local/share/r3/90-r3-wext.conf
+  dropdir=/etc/systemd/system/$unit.d
+  drop=$dropdir/90-r3-wext.conf
+  [[ ! -L $dropdir && ! -L $drop ]] || die "リンクを経由した変更はできません。"
+  if [[ -e $drop ]]; then
+    [[ -f $drop ]] && cmp -s "$preset" "$drop" || die "手動設定を保護します。 $drop"
+  fi
+  driver=$(readlink -f "/sys/class/net/$dev/device/driver" || :)
+  driver=${driver##*/}
+fi
+tmp=$(mktemp -d /run/r3-net.XXXXXXXX)
+trap 'unset secret key; rm -f "$tmp/network" "$tmp/wpa"; rmdir "$tmp"' EXIT
+printf '%s\n[Match]\nName=%s\n[Network]\n' "$marker" "$dev" >"$tmp/network"
+case "$mode" in
+  1) echo "$dev を標準の有線 DHCP に戻します。" ;;
+  2)
+    IFS= read -r -p 'IPv4 / プレフィックス長（例 192.168.1.50/24）> ' addr
+    IFS= read -r -p 'ルーターの IPv4 > ' gw
+    IFS= read -r -p 'DNS サーバーの IPv4 > ' dns
+    [[ "$addr" =~ /([1-9]|[12][0-9]|3[0-2])$ ]] && ipv4 "${addr%/*}" && ipv4 "$gw" && ipv4 "$dns" || die "IPv4 の形式を確認してください。"
+    printf 'Address=%s\nGateway=%s\nDNS=%s\nIPv6AcceptRA=yes\n' "$addr" "$gw" "$dns" >>"$tmp/network"
+    echo "$dev  IP $addr   Gateway $gw   DNS $dns" ;;
+  3)
+    if [[ $driver == ipw2200 ]]; then
+      echo "$dev  /  ipw2200  /  WEXT を自動選択"
+    else
+      echo "$dev  /  標準の無線制御を使用"
+    fi
+    echo '無線は WPA2-PSK / AES 用です。設定を置き換えます。'
+    IFS= read -r -p 'SSID > ' ssid
+    IFS= read -r -s -p 'パスフレーズ（半角 8～63 文字、非表示）> ' secret
+    echo
+    valid() {
+      local LC_ALL=C
+      (( ${#ssid} >= 1 && ${#ssid} <= 32 && ${#secret} >= 8 && ${#secret} <= 63 )) && [[ "$secret" != *[![:print:]]* && "$ssid" != *[[:cntrl:]]* ]]
+    }
+    valid || die "SSID またはパスフレーズの長さ・文字を確認してください。"
+    hex=$(printf '%s' "$ssid" | od -An -v -tx1 | tr -d ' \n')
+    key=$(printf '%s\n' "$secret" | wpa_passphrase "$ssid" | sed -n 's/^[[:space:]]*psk=\([0-9a-f]\{64\}\)$/\1/p')
+    unset secret
+    [[ "$key" =~ ^[a-f0-9]{64}$ ]] || die "無線の設定を作成できません。"
+    printf '%s\nctrl_interface=/run/wpa_supplicant\nnetwork={\n  ssid=%s\n  proto=RSN\n  key_mgmt=WPA-PSK\n  pairwise=CCMP\n  psk=%s\n}\n' "$marker" "$hex" "$key" >"$tmp/wpa"
+    unset key
+    printf 'DHCP=ipv4\nIPv6AcceptRA=yes\n[DHCPv4]\nRouteMetric=800\n' >>"$tmp/network"
+    echo "$dev  SSID $ssid    自動接続を有効にします。" ;;
+  4)
+    [[ -f "$wifi" ]] || die "この機器の登録はありません。"
+    echo "$dev の R3 の無線設定を削除します。" ;;
+esac
+IFS= read -r -p '反映は半角 y + Enter、空欄で中止 > ' yes
+[[ "$yes" == y ]] || exit 0
+case "$mode" in
+  1) rm -f "$net" ;;
+  2) install -m 644 "$tmp/network" "$net" ;;
+  3)
+    install -m 600 "$tmp/wpa" "$wifi"
+    install -m 644 "$tmp/network" "$net"
+    # Instance-specific override. Do not force WEXT on other adapters.
+    if [[ $driver == ipw2200 ]]; then
+      [[ -d $dropdir ]] || install -d -m 755 "$dropdir"
+      install -m 644 "$preset" "$drop"
+    elif [[ -f $drop ]]; then
+      rm -f "$drop"
+    fi
+    systemctl daemon-reload
+    systemctl enable "$unit"
+    systemctl restart "$unit" ;;
+  4)
+    systemctl disable --now "$unit"
+    rm -f "$wifi" "$net"
+    if [[ -f $drop ]]; then
+      rm -f "$drop"
+      rmdir "$dropdir" 2>/dev/null || :
+      systemctl daemon-reload
+    fi ;;
+esac
+networkctl reload
+if [[ "$mode" != 4 ]]; then
+  networkctl reconfigure "$dev"
+  sleep 2
+fi
+ip -br addr show dev "$dev"
+ip -4 route
+if [[ $mode == 3 ]]; then
+  systemctl is-active --quiet "$unit" || die "無線サービスの起動失敗。sudo journalctl -b -u $unit -n 12 --no-pager"
+  state=$(wpa_cli -i "$dev" status 2>/dev/null | sed -n 's/^wpa_state=//p' || :)
+  if [[ $state == COMPLETED ]]; then
+    echo 'Wi-Fi の認証が完了しました。'
+  else
+    echo "認証は未確認です（${state:-準備中}）。20 秒後に sudo wpa_cli -i $dev status で確認してください。"
+  fi
+fi
+echo 'r3-net でアドレスと経路を確認できます。'

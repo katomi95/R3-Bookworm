@@ -1,0 +1,6 @@
+#!/bin/sh
+export LANG=ja_JP.UTF-8 LC_ALL=ja_JP.UTF-8
+if ! test -n "$DBUS_SESSION_BUS_ADDRESS"; then
+    exec dbus-run-session -- /usr/local/bin/r3-session
+fi
+exec /usr/local/bin/r3-session

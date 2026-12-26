@@ -1,0 +1,16 @@
+R3 Bookworm v3.1  /  2026-12-26
+Unofficial Debian-based system. Not an official Debian release.
+Original R3 scripts, configuration and documentation: MIT, see LICENSE.
+Each third-party component remains under its own license.
+Package notices: /usr/share/doc/<package>/copyright
+Common license texts: /usr/share/common-licenses/
+Bootloader: see licenses/SYSLINUX.copyright on the ISO.
+Corresponding sources and instructions (v3.1):
+https://github.com/katomi95/R3-Bookworm/releases/tag/v3.1
+https://github.com/katomi95/R3-Bookworm/tree/v3.1
+Use all R3-sources-*.tar files and the R3 project source for this version.
+The firmware-ipw2x00 installer and firmware are not bundled.
+
+Debianをベースにした非公式のシステムです。
+独自部分はMIT、各パッケージにはそれぞれの使用条件が適用されます。
+ソース一式、対応表、ビルド手順は上記リンクで入手できます。

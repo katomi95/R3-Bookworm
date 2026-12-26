@@ -1,0 +1,11 @@
+#!/bin/bash
+cd "$HOME" || exit
+case "${1:-home}" in
+  note) title="R3   /   メモ"; set -- r3-note ;;
+  ssh) title="R3   /   SSH"; set -- r3-ssh ;;
+  info) title="R3   /   機器情報"; set -- bash -c 'r3-info; echo; read -r -p "Enter で閉じます "' ;;
+  help) title="R3   /   使い方"; set -- less -R /usr/local/share/r3/guide.txt ;;
+  shell) title="R3   /   端末"; set -- bash -i ;;
+  *) title="R3   /   Debian 12"; set -- bash -c 'r3-welcome; exec bash -i' ;;
+esac
+exec xterm -u8 -title "$title" -geometry 82x28+6+5 -fa 'DejaVu Sans Mono' -fd IPAGothic -fs 13 -xrm "XTerm*inputMethod: ${XMODIFIERS#@im=}" -e "$@"

@@ -1,0 +1,13 @@
+#!/bin/sh
+uname -srmo
+grep -E '^(model name|cpu family|model[[:space:]]|flags)' /proc/cpuinfo | head -4
+free -m
+ip -br addr
+ip route
+lsblk -o NAME,SIZE,TYPE,MODEL,TRAN,MOUNTPOINT
+lspci -nnk | grep -E 'VGA|Ethernet|Network controller|IDE interface|Kernel driver'
+if [ -n "$DISPLAY" ]; then
+  xrandr --current | grep -E 'connected|\*'
+  setxkbmap -query
+  xprop -root XIM_SERVERS
+fi

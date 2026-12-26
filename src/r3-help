@@ -1,0 +1,2 @@
+#!/bin/sh
+exec less /usr/local/share/r3/guide.txt

@@ -1,0 +1,213 @@
+#!/bin/bash
+# R3 v3.1: local interactive installation from a verified Live medium only.
+set -Eeuo pipefail
+export PATH=/usr/sbin:/usr/bin:/sbin:/bin LC_ALL=ja_JP.UTF-8
+umask 077
+unset CDPATH
+cd /
+die() { printf '\n停止  %s\n' "$*" >&2; exit 1; }
+[[ "$EUID" = 0 && "$#" = 0 && -t 0 && -t 1 ]] || die "Live 端末で sudo r3-install を実行してください。"
+grep -qw 'boot=live' /proc/cmdline && [ -f /etc/r3-live ] || die "Live 起動専用です。"
+media=/run/live/medium
+image="$media/live/filesystem.squashfs"
+[[ -r "$image" && -r "$media/live/SHA256SUMS" ]] && mountpoint -q "$media" || die "Live 媒体を確認できません。"
+exec 9>/run/r3-install.lock
+flock -n 9 || die "別のインストールが進行中です。"
+
+inventory() {
+  lsblk -e 7 -o NAME,SIZE,MODEL,SERIAL,TRAN,TYPE,FSTYPE,MOUNTPOINTS
+}
+printf '\n  R3  /  Debian 12 i386  /  インストール  v3.1\n\n'
+printf '  1   空の内蔵 SSD にインストール（既存の領域があれば停止）\n'
+printf '  2   既存 OS と全領域を消去してインストール\n'
+printf '  3   ディスク情報を表示するだけ\n'
+printf '  0   終了\n\n'
+IFS= read -r -p '選択（空欄で終了）> ' mode
+case "$mode" in
+  0|'') exit 0 ;;
+  3) inventory; echo '表示のみ。変更はありません。'; exit 0 ;;
+  1|2) ;;
+  *) die "メニュー番号を確認してください。" ;;
+esac
+printf '\n  ディスク全体を使用します。既存の内容は引き継げません。\n'
+printf '  AC 電源と Live 媒体を接続したままにし、他の記録媒体は外してください。\n'
+printf '  HDD も対象になり得ます。容量、型番、接続先を必ず確認してください。\n\n'
+inventory
+echo
+IFS= read -r -p '対象ディスクのフルパス（/dev/sdX、空欄で中止）> ' disk
+[[ "$disk" =~ ^/dev/sd[a-z]$ ]] || die "未指定またはディスク全体の名前ではありません。"
+name=${disk##*/}
+dev=/sys/class/block/$name
+
+# Check both the whole device and every partition, including nested MBR entries.
+# Fail closed even when a mounted device has an alias in /dev.
+check_idle() {
+  local node=$1 sys partno holders mnts used
+  sys=/sys/class/block/${node##*/}
+  [[ -b "$node" && ! -L "$node" && -r "$sys/dev" && -d "$sys/holders" ]] || die "デバイスを確認できません。"
+  partno=$(cat "$sys/dev")
+  [[ "$partno" != "$media_id" ]] || die "起動用メディアの消去はできません。"
+  holders=$(ls -A "$sys/holders")
+  [[ -z "$holders" ]] || die "$node は LVM、暗号化、RAID 等で使用中です。"
+  mnts=$(awk -v n="$partno" '$3==n {print $5}' /proc/self/mountinfo)
+  [[ -z "$mnts" ]] || die "$node はマウント中です。"
+  used=$(awk -v n="$node" 'NR>1 && $1==n {print $1}' /proc/swaps)
+  [[ -z "$used" ]] || die "$node はスワップ使用中です。"
+  mnts=$(lsblk -dnro MOUNTPOINTS "$node" | tr -d '[:space:]')
+  [[ -z "$mnts" ]] || die "$node は使用中です。"
+}
+guard() {
+  local bus path source child children status sig off layout serial
+  udevadm settle --timeout=15 || die "デバイスの待ち時間を超えました。"
+  [[ -b "$disk" && ! -L "$disk" && -r "$dev/diskseq" && ! -e "$dev/partition" ]] || die "ディスクがありません。"
+  media_id=$(mountpoint -d "$media") || die "Live 媒体を識別できません。"
+  source=$(realpath -e "/sys/dev/block/$media_id") || die "Live 媒体の接続を確認できません。"
+  path=$(realpath -e "$dev")
+  [[ "$source" != "$path" && "$source" != "$path/"* ]] || die "起動用メディアの消去はできません。"
+  [[ $(lsblk -dnro TYPE "$disk") == disk && $(cat "$dev/removable") = 0 && $(blockdev --getro "$disk") = 0 ]] || die "書き込み可能な固定ディスクではありません。"
+  bus=$(lsblk -dnro TRAN "$disk")
+  [[ "$path" != *"/usb"* && "$path" == */ata[0-9]*/* ]] || die "内蔵 ATA のみ対応します。USB は選べません。"
+  case "$bus" in ata|sata|pata|'') ;; *) die "内蔵 ATA と判別できません。" ;; esac
+  size=$(blockdev --getsize64 "$disk")
+  [[ $(blockdev --getss "$disk") == 512 ]] || die "512 バイトの論理セクタが必要です。"
+  (( size >= 4294967296 && size < 2199023255552 )) || die "対象容量は 4 GiB 以上、2 TiB 未満です。"
+  check_idle "$disk"
+  children=0
+  for child in "$dev"/"$name"[0-9]*; do
+    [[ -e "$child/partition" ]] || continue
+    check_idle "/dev/${child##*/}"
+    children=$((children + 1))
+  done
+  if [[ "$mode" = 1 ]]; then
+    (( children == 0 )) || die "既存のパーティションがあります。消去して導入する場合はメニュー 2 です。"
+    sig=$(wipefs -n -i -O TYPE "$disk") || die "署名を確認できません。"
+    [[ -z "$sig" ]] || die "ディスク署名があります。"
+    status=0
+    blkid -p "$disk" >/dev/null 2>&1 || status=$?
+    (( status == 2 )) || die "既存データの可能性があります。"
+    for off in 0 $((size/512 - 2048)); do
+      dd if="$disk" bs=512 skip="$off" count=2048 status=none | cmp -n 1048576 /dev/zero - >/dev/null || die "ディスクの先頭または末尾にデータがあります。"
+    done
+  fi
+  layout=$(lsblk -bnrpo NAME,MAJ:MIN,SIZE,TYPE,PTTYPE,PARTUUID,FSTYPE,UUID "$disk")
+  serial=$(lsblk -dnro MODEL,SERIAL "$disk")
+  stamp="$(cat "$dev/diskseq"):$size:$(cat "$dev/dev"):$path:$serial:$layout:$media_id"
+}
+show_disk() {
+  printf '\n  対象  %s   /   %s バイト\n' "$disk" "$size"
+  lsblk -o NAME,SIZE,TYPE,MODEL,SERIAL,TRAN,FSTYPE,MOUNTPOINTS "$disk"
+}
+guard
+identity=$stamp
+orig_seq=$(cat "$dev/diskseq")
+if [[ "$mode" == 2 ]]; then
+  show_disk
+  printf '\n  警告  OS・ファイル・復元領域を含む全パーティションが失われます。\n'
+  printf '  再インストール用の初期化です。全セクタの安全消去は行いません。\n'
+  printf '  確認 1/2   消去を選択するには ERASE %s と入力（空欄で中止）\n' "$name"
+  IFS= read -r -p '> ' first
+  [[ "$first" = "ERASE $name" ]] || die "中止しました。書き込みはありません。"
+fi
+echo 'インストール元の整合性を検証しています。'
+(cd "$media/live" && sha256sum --check SHA256SUMS) || die "媒体に読み取りエラーがあります。"
+echo 'SSD のユーザー名は r3 です。IME をオフにしてパスワードを設定してください。'
+echo '半角 ASCII 10～127 文字。空白・コロンは不可。英数字のみでも設定できます。'
+IFS= read -r -s -p 'パスワード > ' pw; echo
+IFS= read -r -s -p 'もう一度 > ' pw2; echo
+valid_pass() {
+  local LC_ALL=C
+  [[ "$pw" = "$pw2" && ${#pw} -ge 10 && ${#pw} -le 127 && "$pw" != *:* && "$pw" != *[![:graph:]]* ]]
+}
+valid_pass || die "パスワードが一致しないか、条件を満たしません。"
+unset pw2
+show_disk
+if [[ "$mode" == 2 ]]; then
+  printf '\n  最終確認 2/2   %s 全体を消去し、Debian を導入します。\n' "$disk"
+else
+  printf '\n  空のディスクに Debian を導入します。\n'
+fi
+printf '  実行するには INSTALL %s と入力。空欄で中止。確定後は取り消せません。\n' "$name"
+IFS= read -r -p '> ' confirm
+[[ "$confirm" = "INSTALL $name" ]] || die "中止しました。書き込みはありません。"
+guard
+[[ "$stamp" = "$identity" ]] || die "ディスクが変わりました。"
+target=$(mktemp -d /run/r3-target.XXXXXXXX)
+cleanup() {
+  unset pw
+  sync
+  for mp in run sys proc dev boot .; do
+    if mountpoint -q "$target/$mp"; then umount -R "$target/$mp" || true; fi
+  done
+  rmdir "$target" 2>/dev/null || true
+}
+trap cleanup EXIT
+trap 'echo "処理を中断しました。ディスクへの変更は元に戻りません。" >&2; exit 1' HUP INT TERM
+trap 'echo "導入失敗。完了まで SSD から起動しないでください。" >&2' ERR
+echo '[1/4] パーティションの作成'
+wipe=never
+if [[ "$mode" == 2 ]]; then wipe=always; fi
+sfdisk --lock=yes --wipe "$wipe" --wipe-partitions "$wipe" "$disk" <<'TABLE'
+label: dos
+unit: sectors
+
+start=2048, size=1572864, type=83, bootable
+type=83
+TABLE
+udevadm settle --timeout=20
+[[ "$(cat "$dev/diskseq")" = "$orig_seq" ]] || die "ドライブが変わりました。"
+check_idle "$disk"
+boot=${disk}1
+root=${disk}2
+[[ $(cat "$dev/${name}1/start") = 2048 && $(cat "$dev/${name}1/size") = 1572864 && $(cat "$dev/${name}2/start") = 1574912 ]] || die "作成された領域の位置を確認できません。"
+for p in "$root" "$boot"; do
+  check_idle "$p"
+  [ -b "$p" ] && [ "$(lsblk -dnro PKNAME "$p")" = "$name" ] || die "領域の確認に失敗しました。"
+done
+mkfs.ext4 -q -E nodiscard -L R3BOOT "$boot"
+mkfs.ext4 -q -E nodiscard -L R3ROOT "$root"
+mount "$root" "$target"
+mkdir -p "$target/boot"
+mount "$boot" "$target/boot"
+echo '[2/4] Debian を展開中。数分かかることがあります。'
+unsquashfs -no-progress -processors 1 -data-queue 16 -frag-queue 8 -f -d "$target" "$image"
+echo '[3/4] SSD 用のユーザーと起動設定'
+rm -f "$target/etc/sudoers.d/r3-live" "$target/etc/systemd/system/getty@tty1.service.d/50-r3-live.conf" "$target/etc/r3-live"
+test ! -e "$target/etc/sudoers.d/r3-live"
+test ! -e "$target/etc/systemd/system/getty@tty1.service.d/50-r3-live.conf"
+rootid=$(blkid -s UUID -o value "$root")
+bootid=$(blkid -s UUID -o value "$boot")
+[ -n "$rootid" ] && [ -n "$bootid" ] || die "UUID を確認できません。"
+printf 'UUID=%s / ext4 defaults,noatime 0 1\nUUID=%s /boot ext4 defaults,noatime 0 2\n' "$rootid" "$bootid" >"$target/etc/fstab"
+chmod 644 "$target/etc/fstab"
+mount --rbind /dev "$target/dev"; mount --make-rslave "$target/dev"
+mount -t proc proc "$target/proc"
+mount --rbind /sys "$target/sys"; mount --make-rslave "$target/sys"
+mount -t tmpfs -o mode=0755 tmpfs "$target/run"
+printf 'r3:%s\n' "$pw" | chroot "$target" chpasswd
+unset pw
+chroot "$target" visudo -cf /etc/sudoers
+video=""
+if grep -qw r3.video=fb /proc/cmdline; then video="nomodeset vga=791 r3.video=fb"; fi
+if grep -qw r3.video=safe /proc/cmdline; then video="r3.video=safe"; fi
+if grep -qw r3.ime=anthy /proc/cmdline; then video="$video r3.ime=anthy"; fi
+cat >"$target/etc/default/grub" <<EOF
+GRUB_DEFAULT=0
+GRUB_TIMEOUT=3
+GRUB_DISTRIBUTOR="R3 Debian"
+GRUB_CMDLINE_LINUX_DEFAULT="quiet $video"
+GRUB_CMDLINE_LINUX=""
+GRUB_TERMINAL=console
+GRUB_DISABLE_OS_PROBER=true
+EOF
+chmod 644 "$target/etc/default/grub"
+echo '[4/4] BIOS 用 GRUB をインストール中'
+chroot "$target" grub-install --target=i386-pc --recheck "$disk"
+chroot "$target" update-grub
+grep -q 'vmlinuz-' "$target/boot/grub/grub.cfg"
+grep -q 'initrd.img-' "$target/boot/grub/grub.cfg"
+sync
+umount -R "$target"
+rmdir "$target"
+trap - EXIT ERR
+echo '導入完了。電源を切り、起動メディアを外してください。'
+echo 'SSD 起動後は r3 でログインします。'

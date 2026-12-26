@@ -1,0 +1,18 @@
+#!/bin/bash
+mode=SSD
+if grep -qw boot=live /proc/cmdline; then mode=LIVE; fi
+key='Ctrl + Space  /  半角・全角'
+[ "$R3_IME" = Anthy ] && key='Shift + Space'
+printf '\n  \033[32;1mR3 v3.1\033[0m   \033[37m日本語ワークステーション\033[0m    \033[36m%s\033[0m\n' "$mode"
+printf '  \033[90mDebian 12  /  i386  /  %s  /  %s\033[0m\n\n' "$(uname -r)" "$R3_IME"
+printf '  \033[32m日本語入力\033[0m    %s\n' "$key"
+printf '  \033[32m今日のメモ\033[0m    Alt + N       Ctrl + O で保存、Ctrl + X で終了\n'
+printf '  \033[32mSSH 接続  \033[0m    Alt + S       または ssh user@host\n'
+printf '  \033[32m新しい端末\033[0m    Alt + Enter   Alt + Tab で切り替え\n\n'
+if [ "$mode" = LIVE ]; then
+    printf '  \033[33mLive で保存した内容は電源を切ると消えます。\033[0m\n'
+    printf '  SSD 導入      sudo r3-install    空の SSD / 既存 OS の消去を選択\n'
+fi
+printf '  ネット設定    sudo r3-net        状態の確認は r3-net\n'
+printf '  Intel 2915    初回は有線 LAN で 5 → 利用条件を確認 → 3 で Wi-Fi 接続\n'
+printf '  \033[90m使い方  r3-help     接続と機器の確認  r3-info     メニュー  Alt + F1\033[0m\n\n'

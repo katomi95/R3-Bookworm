@@ -1,0 +1,7 @@
+#!/bin/bash
+set -eu
+umask 077
+mkdir -p "$HOME/Notes" "$HOME/.local/share/r3/backups"
+file="$HOME/Notes/$(date +%F).txt"
+if [ "$#" -gt 0 ]; then file=$1; fi
+exec nano --softwrap --backup --backupdir="$HOME/.local/share/r3/backups" -- "$file"

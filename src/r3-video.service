@@ -1,0 +1,12 @@
+[Unit]
+Description=Select R3 display fallback requested on kernel command line
+After=local-fs.target
+Before=getty@tty1.service
+
+[Service]
+Type=oneshot
+ExecStart=/usr/local/sbin/r3-video
+RemainAfterExit=yes
+
+[Install]
+WantedBy=multi-user.target

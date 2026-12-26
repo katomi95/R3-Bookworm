@@ -1,0 +1,13 @@
+linux-image-686 initramfs-tools live-boot live-boot-initramfs-tools busybox xserver-xorg-legacy zstd
+systemd-sysv systemd-resolved dbus dbus-x11 dbus-user-session libpam-systemd
+apt debian-archive-keyring ca-certificates debian-security-support sudo less
+locales tzdata console-setup keyboard-configuration kbd
+xserver-xorg-core xserver-xorg-input-libinput xserver-xorg-video-fbdev xserver-xorg-video-vesa xserver-xorg-video-intel
+xinit xauth x11-utils x11-xserver-utils x11-xkb-utils xkb-data xterm jwm
+xfonts-base xfonts-intl-japanese xfonts-utils fontconfig fonts-ipafont-gothic fonts-dejavu-core
+fcitx5 fcitx5-mozc fcitx5-modules mozc-server
+uim-xim uim-gtk2.0 uim-anthy
+openssh-client nano
+iproute2 iputils-ping ethtool pciutils usbutils procps psmisc rfkill
+grub-pc-bin grub-common grub2-common squashfs-tools fdisk util-linux e2fsprogs dosfstools rsync
+bash-completion dialog file wpasupplicant usb-modeswitch wireless-regdb iw

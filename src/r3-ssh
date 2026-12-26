@@ -1,0 +1,12 @@
+#!/bin/bash
+printf '\n  SSH   /   接続先\n\n'
+read -r -p '  ユーザー名@ホスト名  ' dest
+[[ -n "$dest" && "$dest" != -* && ! "$dest" =~ [[:space:]] ]] || exit 1
+read -r -p '  ポート番号 [22]  ' port
+port=${port:-22}
+if [[ "$port" =~ ^[0-9]{1,5}$ ]] && ((10#$port > 0 && 10#$port < 65536)); then
+    ssh -p "$port" -- "$dest"
+else
+    echo '  ポート番号は 1 ～ 65535 です。'
+fi
+read -r -p '  Enter で閉じます '
